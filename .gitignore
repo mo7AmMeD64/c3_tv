@@ -1,0 +1,17 @@
+# Rust
+rust/app/target/
+android/app/src/main/jniLibs/
+
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store

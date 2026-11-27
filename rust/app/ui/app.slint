@@ -1,0 +1,643 @@
+// C3 TV — Android TV shell. All navigation is explicit so a D-pad always
+// lands somewhere predictable; no focus graph to guess.
+
+export struct Card {
+    title: string,
+    subtitle: string,
+    kind: string,
+    badge: string,
+    active: bool,
+    progress: float,
+    header: string,
+    height: length,
+    offset: length,
+}
+
+export global Strings {
+    in-out property <string> nav-home: "Home";
+    in-out property <string> nav-search: "Search";
+    in-out property <string> nav-library: "Library";
+    in-out property <string> nav-history: "History";
+    in-out property <string> nav-sources: "Sources";
+    in-out property <string> nav-settings: "Settings";
+    in-out property <string> home-title: "Home";
+    in-out property <string> search-title: "Search";
+    in-out property <string> library-title: "Library";
+    in-out property <string> history-title: "History";
+    in-out property <string> sources-title: "Sources";
+    in-out property <string> settings-title: "Settings";
+    in-out property <string> details-title: "Details";
+    in-out property <string> loading: "Loading…";
+    in-out property <string> empty: "Nothing here yet";
+    in-out property <string> no-providers: "No extensions installed";
+    in-out property <string> open-sources: "Open Sources";
+    in-out property <string> play: "Play";
+    in-out property <string> resume: "Resume";
+    in-out property <string> favorite-add: "Add to favorites";
+    in-out property <string> favorite-remove: "Remove from favorites";
+    in-out property <string> season: "Season";
+    in-out property <string> episode: "Episode";
+    in-out property <string> source: "Source";
+    in-out property <string> change-source: "Press OK to change";
+    in-out property <string> add-repository: "Add repository";
+    in-out property <string> update-all: "Update all extensions";
+    in-out property <string> installed: "Installed";
+    in-out property <string> install: "Install";
+    in-out property <string> uninstall: "Uninstall";
+    in-out property <string> remove: "Remove repository";
+    in-out property <string> language: "Language";
+    in-out property <string> language-value: "English";
+    in-out property <string> about: "About";
+    in-out property <string> about-text: "C3 TV 1.0.0 — GPL-3.0. Based on CloudStream 3 / KodaStream. Extensions are third-party code.";
+    in-out property <string> reload: "Reload extensions";
+    in-out property <string> search-placeholder: "Type a title…";
+    in-out property <string> search-hint: "Press OK to search, Back to cancel";
+    in-out property <string> add-repo-title: "Add repository";
+    in-out property <string> add-repo-hint: "Paste the repo.json URL, then press OK";
+    in-out property <string> cancel: "Cancel";
+    in-out property <string> results: "Results";
+    in-out property <string> recommendations: "More like this";
+    in-out property <string> repositories: "Repositories";
+    in-out property <string> installed-extensions: "Installed extensions";
+    in-out property <string> no-plugins: "No extensions in this repository";
+    in-out property <string> version: "Version";
+    in-out property <string> press-ok: "Press OK";
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> focused;
+    in property <bool> current;
+    in property <bool> rtl;
+    callback clicked;
+
+    height: 54px;
+    border-radius: 12px;
+    background: focused ? #1E2A38 : (current ? #131B26 : transparent);
+    border-width: focused ? 2px : 0px;
+    border-color: #4DA3FF;
+
+    Text {
+        x: 18px;
+        width: parent.width - 36px;
+        height: parent.height;
+        text: root.label;
+        color: focused || current ? #FFFFFF : #9AA7B4;
+        font-size: 20px;
+        font-weight: focused ? 700 : 500;
+        vertical-alignment: center;
+        horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component CardView inherits Rectangle {
+    in property <Card> card;
+    in property <bool> selected;
+    in property <bool> rtl;
+    callback clicked;
+
+    property <length> bar-w: (self.width - 28px) * card.progress;
+
+    height: card.height;
+    border-radius: 14px;
+    background: selected ? #1E2A38 : #151B23;
+    border-width: selected ? 3px : 1px;
+    border-color: selected ? #4DA3FF : #232C38;
+
+    VerticalLayout {
+        spacing: 6px;
+
+        if card.header != "" : Text {
+            height: 40px;
+            text: card.header;
+            color: #7FB8FF;
+            font-size: 18px;
+            font-weight: 700;
+            vertical-alignment: bottom;
+            horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        }
+
+        if card.kind == "info" : VerticalLayout {
+            height: card.header == "" ? card.height : card.height - 46px;
+            padding: 14px;
+            spacing: 4px;
+            Text {
+                text: card.title;
+                color: #D6E4F5;
+                font-size: 18px;
+                wrap: word-wrap;
+                horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            }
+            Text {
+                text: card.subtitle;
+                color: #8FA3B8;
+                font-size: 15px;
+                wrap: word-wrap;
+                horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            }
+        }
+
+        if card.kind != "info" : HorizontalLayout {
+            height: 104px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 14px;
+            alignment: start;
+
+            if card.badge != "" : Rectangle {
+                width: 56px;
+                height: 56px;
+                border-radius: 12px;
+                background: card.active ? #4DA3FF : #223042;
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: card.badge;
+                    color: card.active ? #06121F : #BFD6EE;
+                    font-size: 17px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: card.title;
+                    color: #FFFFFF;
+                    font-size: 22px;
+                    font-weight: 600;
+                    wrap: no-wrap;
+                    overflow: elide;
+                    horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                }
+                Text {
+                    text: card.subtitle;
+                    color: #9AA7B4;
+                    font-size: 16px;
+                    wrap: no-wrap;
+                    overflow: elide;
+                    horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                }
+            }
+
+            if card.active : Text {
+                text: "✓";
+                color: #4DA3FF;
+                font-size: 22px;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if card.progress > 0 : Rectangle {
+        x: root.rtl ? (parent.width - 14px - bar-w) : 14px;
+        y: parent.height - 7px;
+        width: bar-w;
+        height: 4px;
+        border-radius: 2px;
+        background: #4DA3FF;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component AppWindow inherits Window {
+    width: 960px;
+    height: 540px;
+    background: #0B0F14;
+    forward-focus: keyroot;
+
+    in property <[Card]> cards;
+    in property <length> content-height: 0px;
+    in property <string> screen: "home";
+    in property <string> heading: Strings.home-title;
+    in property <string> subtitle: "";
+    in property <string> status: "";
+    in property <bool> loading: false;
+    in property <bool> rtl: false;
+    in property <string> query: "";
+    in property <string> version: "1.0.0";
+
+    callback nav(string);
+    callback activate(int);
+    callback search(string);
+    callback add-repo(string);
+    callback back();
+    callback toggle-language();
+    callback reload();
+
+    // private UI state
+    property <int> area: 1;
+    property <int> selected: 0;
+    property <int> sidebar-selected: 0;
+    property <bool> search-open: false;
+    property <int> input-mode: 0;
+
+    function content-offset(viewport: length) -> length {
+        if (cards.length == 0) {
+            return 0px;
+        }
+        let target = cards[selected].offset - (viewport - cards[selected].height) / 2;
+        let maxY = content-height - viewport;
+        let clamped-max = maxY < 0px ? 0px : maxY;
+        let clamped-min = target < 0px ? 0px : target;
+        return clamped-min > clamped-max ? clamped-max : clamped-min;
+    }
+
+    function screen-index(name: string) -> int {
+        if (name == "home") { return 0; }
+        if (name == "search") { return 1; }
+        if (name == "library") { return 2; }
+        if (name == "history") { return 3; }
+        if (name == "sources") { return 4; }
+        if (name == "settings") { return 5; }
+        return 0;
+    }
+
+    function clamp-sidebar(n: int) -> int {
+        if (n < 0) { return 0; }
+        if (n > 5) { return 5; }
+        return n;
+    }
+
+    function clamp-card(n: int) -> int {
+        if (cards.length == 0) { return 0; }
+        if (n < 0) { return 0; }
+        if (n >= cards.length) { return cards.length - 1; }
+        return n;
+    }
+
+    function move(dir: int) {
+        if (area == 0) {
+            sidebar-selected = clamp-sidebar(sidebar-selected + dir);
+        } else {
+            selected = clamp-card(selected + dir);
+        }
+    }
+
+    function go-left() {
+        if (rtl && area == 0) {
+            area = 1;
+        }
+        if (!rtl && area == 1) {
+            area = 0;
+            sidebar-selected = screen-index(screen);
+        }
+    }
+
+    function go-right() {
+        if (rtl && area == 1) {
+            area = 0;
+            sidebar-selected = screen-index(screen);
+        }
+        if (!rtl && area == 0) {
+            area = 1;
+        }
+    }
+
+    function activate-selected() {
+        if (area == 0) {
+            nav(["home", "search", "library", "history", "sources", "settings"][sidebar-selected]);
+            return;
+        }
+        if (selected < 0 || selected >= cards.length) { return; }
+        let kind = cards[selected].kind;
+        if (kind == "search" || kind == "add-repo") {
+            input-mode = kind == "add-repo" ? 1 : 0;
+            search-open = true;
+            return;
+        }
+        activate(selected);
+    }
+
+    function submit(text: string) {
+        search-open = false;
+        keyroot.focus();
+        if (input-mode == 1) {
+            add-repo(text);
+        } else {
+            search(text);
+        }
+    }
+
+    changed screen => {
+        area = 1;
+        selected = 0;
+    }
+
+    changed cards => {
+        if (selected >= cards.length) { selected = 0; }
+    }
+
+    keyroot := FocusScope {
+        key-pressed(event) => {
+            if (search-open) { return reject; }
+            if (event.text == Key.DownArrow) { move(1); return accept; }
+            if (event.text == Key.UpArrow) { move(-1); return accept; }
+            if (event.text == Key.LeftArrow) { go-left(); return accept; }
+            if (event.text == Key.RightArrow) { go-right(); return accept; }
+            if (event.text == Key.Return || event.text == " ") {
+                activate-selected();
+                return accept;
+            }
+            if (event.text == Key.Back || event.text == Key.Escape) {
+                if (screen == "home") { return reject; }
+                back();
+                return accept;
+            }
+            reject
+        }
+
+        // ---- sidebar
+        Rectangle {
+            x: rtl ? parent.width - 232px : 0px;
+            width: 232px;
+            height: parent.height;
+            background: #0E141B;
+
+            VerticalLayout {
+                padding: 22px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    height: 62px;
+                    alignment: rtl ? end : start;
+                    spacing: 4px;
+                    Text { text: "C3"; color: #4DA3FF; font-size: 34px; font-weight: 800; vertical-alignment: center; }
+                    Text { text: "TV"; color: #FFFFFF; font-size: 34px; font-weight: 800; vertical-alignment: center; }
+                }
+
+                Rectangle { height: 1px; background: #223042; }
+
+                NavItem {
+                    label: Strings.nav-home;
+                    focused: area == 0 && sidebar-selected == 0;
+                    current: screen == "home";
+                    rtl: rtl;
+                    clicked => { nav("home"); }
+                }
+                NavItem {
+                    label: Strings.nav-search;
+                    focused: area == 0 && sidebar-selected == 1;
+                    current: screen == "search";
+                    rtl: rtl;
+                    clicked => { nav("search"); }
+                }
+                NavItem {
+                    label: Strings.nav-library;
+                    focused: area == 0 && sidebar-selected == 2;
+                    current: screen == "library";
+                    rtl: rtl;
+                    clicked => { nav("library"); }
+                }
+                NavItem {
+                    label: Strings.nav-history;
+                    focused: area == 0 && sidebar-selected == 3;
+                    current: screen == "history";
+                    rtl: rtl;
+                    clicked => { nav("history"); }
+                }
+                NavItem {
+                    label: Strings.nav-sources;
+                    focused: area == 0 && sidebar-selected == 4;
+                    current: screen == "sources";
+                    rtl: rtl;
+                    clicked => { nav("sources"); }
+                }
+                NavItem {
+                    label: Strings.nav-settings;
+                    focused: area == 0 && sidebar-selected == 5;
+                    current: screen == "settings";
+                    rtl: rtl;
+                    clicked => { nav("settings"); }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+
+                Text {
+                    height: 24px;
+                    text: Strings.language + ": " + Strings.language-value;
+                    color: #6E7F92;
+                    font-size: 14px;
+                    horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                }
+                Text {
+                    height: 20px;
+                    text: "C3 TV " + version;
+                    color: #465463;
+                    font-size: 13px;
+                    horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                }
+            }
+        }
+
+        // ---- content
+        Rectangle {
+            x: rtl ? 0px : 232px;
+            width: parent.width - 232px;
+            height: parent.height;
+
+            VerticalLayout {
+                padding: 26px;
+                padding-left: 30px;
+                padding-right: 30px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    height: 64px;
+                    spacing: 16px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: heading;
+                            color: #FFFFFF;
+                            font-size: 30px;
+                            font-weight: 700;
+                            wrap: no-wrap;
+                            overflow: elide;
+                            horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        }
+                        Text {
+                            text: subtitle;
+                            color: #9AA7B4;
+                            font-size: 16px;
+                            wrap: no-wrap;
+                            overflow: elide;
+                            horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        }
+                    }
+
+                    Text {
+                        visible: loading;
+                        text: Strings.loading;
+                        color: #4DA3FF;
+                        font-size: 16px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if status != "" : Text {
+                    height: 22px;
+                    text: status;
+                    color: #FFB86B;
+                    font-size: 15px;
+                    wrap: no-wrap;
+                    overflow: elide;
+                    horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                }
+
+                content-area := Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
+
+                    VerticalLayout {
+                        y: -content-offset(content-area.height);
+                        width: content-area.width;
+                        spacing: 12px;
+
+                        for card[i] in cards : CardView {
+                            card: card;
+                            selected: area == 1 && selected == i;
+                            rtl: rtl;
+                            clicked => {
+                                selected = i;
+                                activate-selected();
+                            }
+                        }
+                    }
+
+                    if cards.length == 0 && !loading : Text {
+                        text: Strings.empty;
+                        color: #6E7F92;
+                        font-size: 20px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- text input overlay (search / add repository)
+    overlay := FocusScope {
+        visible: search-open;
+
+        key-pressed(event) => {
+            if (event.text == Key.Back || event.text == Key.Escape) {
+                search-open = false;
+                keyroot.focus();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: #000000CC;
+
+            panel := Rectangle {
+                x: (parent.width - 640px) / 2;
+                y: (parent.height - 280px) / 2;
+                width: 640px;
+                height: 280px;
+                border-radius: 18px;
+                border-width: 2px;
+                border-color: #4DA3FF;
+                background: #151B23;
+
+                VerticalLayout {
+                    padding: 26px;
+                    spacing: 14px;
+
+                    Text {
+                        height: 36px;
+                        text: input-mode == 1 ? Strings.add-repo-title : Strings.search-title;
+                        color: #FFFFFF;
+                        font-size: 24px;
+                        font-weight: 700;
+                        horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    }
+
+                    Rectangle {
+                        height: 56px;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: input.has-focus ? #4DA3FF : #2A3644;
+                        background: #0B0F14;
+
+                        if input.text == "" && !input.has-focus : Text {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            text: input-mode == 1 ? Strings.add-repo-hint : Strings.search-placeholder;
+                            color: #5E7186;
+                            font-size: 19px;
+                            vertical-alignment: center;
+                            horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        }
+
+                        input := TextInput {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            font-size: 20px;
+                            single-line: true;
+                            horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            accepted => { submit(input.text); }
+                        }
+                    }
+
+                    Text {
+                        height: 22px;
+                        text: input-mode == 1 ? Strings.add-repo-hint : Strings.search-hint;
+                        color: #8FA3B8;
+                        font-size: 14px;
+                        horizontal-alignment: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+
+                    cancel := Rectangle {
+                        height: 46px;
+                        border-radius: 10px;
+                        background: #223042;
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: Strings.cancel;
+                            color: #FFFFFF;
+                            font-size: 18px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            clicked => {
+                                search-open = false;
+                                keyroot.focus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+
+    init => { keyroot.focus(); }
+}
