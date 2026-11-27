@@ -333,6 +333,7 @@ export component AppWindow inherits Window {
     changed screen => {
         area = 1;
         selected = 0;
+        sidebar-selected = screen-index(screen);
     }
 
     changed cards => {
