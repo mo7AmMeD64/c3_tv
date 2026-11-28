@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import com.kodastream.app.MainActivity
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.EpisodeQueue
 import com.kodastream.app.data.EpisodeQueues
@@ -58,6 +59,17 @@ object Bridge {
         val app = context.applicationContext
         appContext = app
         AppBootstrap.start(app)
+    }
+
+    /** The Rust shell calls this when it cannot start, so the app stays usable. */
+    @JvmStatic
+    fun launchMain() {
+        val ctx = appContext ?: return
+        Handler(Looper.getMainLooper()).post {
+            ctx.startActivity(
+                Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
 
     @JvmStatic

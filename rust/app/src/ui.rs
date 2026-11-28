@@ -184,10 +184,15 @@ fn trim_text(text: &str, max: usize) -> String {
     out
 }
 
-pub fn run(ui: AppWindow, bridge: Arc<Bridge>, lang: Lang, settings_path: Option<PathBuf>) {
+pub fn run(
+    ui: AppWindow,
+    bridge: Arc<Bridge>,
+    lang: Lang,
+    settings_path: Option<PathBuf>,
+) -> Result<(), slint::platform::PlatformError> {
     let (tx, rx) = mpsc::channel();
     i18n::apply(&ui, lang);
-    ui.set_version("1.0.0".into());
+    ui.set_version("1.0.1".into());
 
     let app = Rc::new(RefCell::new(App {
         ui: ui.clone_strong(),
@@ -243,8 +248,9 @@ pub fn run(ui: AppWindow, bridge: Arc<Bridge>, lang: Lang, settings_path: Option
     }
 
     app.borrow_mut().go_screen("home");
-    let _ = ui.run();
+    let result = ui.run();
     timer.stop();
+    result
 }
 
 impl App {
@@ -503,7 +509,7 @@ impl App {
     fn show_settings(&mut self) {
         let t = self.t();
         self.begin("settings", t.settings_title);
-        let version = format!("{} 1.0.0", t.version);
+        let version = format!("{} 1.0.1", t.version);
         self.set_rows(vec![
             Row::action(t.language, t.language_value, Action::ToggleLanguage),
             Row::info(t.about, t.about_text),

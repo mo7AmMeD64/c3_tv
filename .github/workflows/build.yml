@@ -59,21 +59,47 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
+      # Built before cargo-ndk writes jniLibs, with the 32-bit dependency libs
+      # and no Rust library, so it installs on armeabi-v7a TVs. It runs the
+      # original Compose UI.
+      - name: Build armv7 APK (32-bit TVs)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -Pc3tv.abi=armeabi-v7a --stacktrace
+          mkdir -p artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/c3tv-armv7-debug.apk
+
       # Skia ships prebuilt binaries for aarch64-linux-android, so this is a
       # few minutes rather than a from-source Skia build.
       - name: Build Rust UI
         working-directory: rust/app
         run: cargo ndk -t arm64-v8a -o ../../android/app/src/main/jniLibs build --release
 
-      - name: Build debug APK
+      - name: Build arm64 APK (Rust TV UI)
         working-directory: android
         run: |
-          chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/c3tv-arm64-debug.apk
 
-      - name: Upload APK
+      - name: Inspect native library
+        run: |
+          NDK="${ANDROID_NDK_HOME:-$ANDROID_SDK_ROOT/ndk/30.0.16248370}"
+          SO=android/app/src/main/jniLibs/arm64-v8a/libc3_app.so
+          ls -lh "$SO"
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "$SO" | grep NEEDED || true
+
+      # The armv7 APK must carry the 32-bit dependency libs and no Rust
+      # library, otherwise it cannot install on an armeabi-v7a TV.
+      - name: Verify APK ABIs
+        run: |
+          unzip -l android/artifacts/c3tv-armv7-debug.apk | grep -q "lib/armeabi-v7a/"
+          ! unzip -l android/artifacts/c3tv-armv7-debug.apk | grep -q "libc3_app.so"
+          unzip -l android/artifacts/c3tv-arm64-debug.apk | grep -q "lib/arm64-v8a/libc3_app.so"
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: c3tv-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: c3tv-apks
+          path: android/artifacts/*.apk
           if-no-files-found: error

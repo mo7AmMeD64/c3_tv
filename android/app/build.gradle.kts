@@ -12,6 +12,8 @@ plugins {
 val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
 val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse("").get()
 val supabaseAnonKey = providers.gradleProperty("SUPABASE_ANON_KEY").orElse("").get()
+// The 32-bit TV build passes armeabi-v7a (or all); the Rust build uses the default.
+val c3tvAbi = providers.gradleProperty("c3tv.abi").orElse("arm64-v8a").get()
 
 android {
     namespace = "com.kodastream.app"
@@ -24,23 +26,30 @@ android {
         // desugaring enabled below on anything older than API 33.
         minSdk = 26
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         ndk {
-            // Built by cargo-ndk in CI. Skia ships a prebuilt for arm64 only;
-            // 32-bit devices would need a from-source Skia build.
-            abiFilters += listOf("arm64-v8a")
+            // The Rust shell is built by cargo-ndk for arm64 only (Skia has no
+            // 32-bit prebuilt). -Pc3tv.abi=armeabi-v7a builds the Compose APK.
+            if (c3tvAbi != "all") abiFilters += c3tvAbi
         }
         // Empty on forks that do not configure Supabase; the account page says so.
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     }
 
-    // CI decodes the stable release keystore from secrets. There is deliberately no
-    // debug-key fallback: without a keystore the release APK stays unsigned, and the
-    // workflow refuses to publish it.
+    // CI decodes the stable release keystore from secrets. Without it the release
+    // APK stays unsigned; debug builds use the public key in android/keystore.
     val releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { file(it).exists() }
     signingConfigs {
+        // A fixed debug key so sideloaded builds update each other instead of
+        // failing with a signature mismatch. Public password, debug only.
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)

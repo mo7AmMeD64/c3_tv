@@ -46,6 +46,8 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+# The public debug key, so sideloaded builds update each other.
+!keystore/debug.keystore
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json

@@ -50,6 +50,17 @@ impl Bridge {
         Ok(Self { vm, class })
     }
 
+    /// Starts the Compose UI. Kotlin posts the intent to the main looper.
+    pub fn launch_main(&self) {
+        let Ok(mut env) = self.vm.attach_current_thread() else {
+            return;
+        };
+        let _ = env.call_static_method(&self.class, "launchMain", "()V", &[]);
+        if env.exception_check().unwrap_or(false) {
+            env.exception_clear().ok();
+        }
+    }
+
     pub fn call(&self, method: &str, mut params: Value) -> Result<Value, String> {
         let mut env = self
             .vm

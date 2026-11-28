@@ -43,13 +43,26 @@
         android:theme="@style/Theme.KodaStream">
 
         <!--
-          The Rust/Slint TV UI. The Compose MainActivity below stays as the
-          extension host and phone/tablet fallback; only this activity is on
-          the Leanback launcher.
+          The Leanback launcher entry. It picks the Rust/Slint TV UI when the
+          native library can run and the Compose app everywhere else, so a
+          32-bit TV or a broken native build still opens instead of exiting.
         -->
         <activity
-            android:name="com.c3tv.app.TvActivity"
+            android:name="com.c3tv.app.LauncherActivity"
             android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The Rust/Slint TV UI, started by LauncherActivity. -->
+        <activity
+            android:name="com.c3tv.app.TvActivity"
+            android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density"
@@ -57,11 +70,6 @@
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="c3_app" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
 
         <receiver
